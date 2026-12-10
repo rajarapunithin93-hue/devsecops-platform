@@ -1,5 +1,3 @@
-﻿
-@'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
@@ -58,4 +56,3 @@ python3 -m json.tool "$REPORT" >/dev/null
 
 echo "Dependency-Check report successfully generated."
 ls -lh "$REPORT"
-'@ | Set-Content -Path ".\security\dependency\run_dependency_check.sh" -Encoding utf8
