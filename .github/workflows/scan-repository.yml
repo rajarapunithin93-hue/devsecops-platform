@@ -107,14 +107,6 @@ jobs:
       - name: Install Semgrep
         run: pip install --quiet semgrep
 
-      - name: Cache Dependency-Check database
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/dependency-check-data
-          key: dependency-check-data-v1-${{ runner.os }}-${{ github.run_id }}
-          restore-keys: |
-            dependency-check-data-v1-${{ runner.os }}-
-
       - name: Run Semgrep
         env:
           TARGET: ${{ steps.clone.outputs.target }}
