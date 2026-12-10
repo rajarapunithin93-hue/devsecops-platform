@@ -1,67 +1,61 @@
 ﻿
+@'
 #!/usr/bin/env bash
-set -euo pipefail
-export MSYS_NO_PATHCONV=1
+set -Eeuo pipefail
 
 TARGET="${1:?Usage: $0 <target-dir> <output-dir>}"
 OUT="${2:?Usage: $0 <target-dir> <output-dir>}"
 
-mkdir -p "$OUT"
-TARGET="$(cd "$TARGET" && pwd)"
-OUT="$(cd "$OUT" && pwd)"
-
 PROJECT="${PROJECT_NAME:-devsecops-project}"
 DATA_DIR="${DEPENDENCY_CHECK_DATA_DIR:-$HOME/.dependency-check-data}"
+DC_IMAGE="owasp/dependency-check:latest"
 
-mkdir -p "$DATA_DIR"
+mkdir -p "$OUT" "$DATA_DIR"
+
+TARGET="$(cd "$TARGET" && pwd)"
+OUT="$(cd "$OUT" && pwd)"
 DATA_DIR="$(cd "$DATA_DIR" && pwd)"
 
 REPORT="$OUT/dependency-check-report.json"
+LOG="$OUT/dependency-check.log"
+
+rm -f "$REPORT" "$LOG"
 
 EXTRA=()
-if [ -n "${NVD_API_KEY:-}" ]; then
-  EXTRA+=(--nvdApiKey "$NVD_API_KEY")
+if [[ -n "${NVD_API_KEY:-}" ]]; then
+    EXTRA+=(--nvdApiKey "$NVD_API_KEY")
 else
-  echo "::warning::NVD_API_KEY is not configured."
+    echo "::warning::NVD_API_KEY is not configured."
 fi
 
 echo "Starting OWASP Dependency-Check..."
-echo "Target: $TARGET"
-echo "Output: $OUT"
 
-if command -v dependency-check.sh >/dev/null 2>&1; then
-  dependency-check.sh \
-    --project "$PROJECT" \
-    --scan "$TARGET" \
-    --format JSON \
-    --out "$OUT" \
-    "${EXTRA[@]}"
-elif command -v dependency-check >/dev/null 2>&1; then
-  dependency-check \
-    --project "$PROJECT" \
-    --scan "$TARGET" \
-    --format JSON \
-    --out "$OUT" \
-    "${EXTRA[@]}"
-else
-  docker run --rm \
+if ! command -v docker >/dev/null 2>&1; then
+    echo "::error::Docker is unavailable."
+    exit 1
+fi
+
+docker pull "$DC_IMAGE"
+
+docker run --rm \
     -v "$TARGET:/src" \
     -v "$OUT:/report" \
     -v "$DATA_DIR:/usr/share/dependency-check/data" \
-    owasp/dependency-check \
+    "$DC_IMAGE" \
     --project "$PROJECT" \
     --scan /src \
     --format JSON \
     --out /report \
+    --log /report/dependency-check.log \
     "${EXTRA[@]}"
-fi
 
-if [ ! -s "$REPORT" ]; then
-  echo "::error::Dependency-Check report is missing or empty."
-  exit 1
+if [[ ! -s "$REPORT" ]]; then
+    echo "::error::Dependency-Check report missing or empty."
+    exit 1
 fi
 
 python3 -m json.tool "$REPORT" >/dev/null
 
 echo "Dependency-Check report successfully generated."
 ls -lh "$REPORT"
+'@ | Set-Content -Path ".\security\dependency\run_dependency_check.sh" -Encoding utf8
