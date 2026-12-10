@@ -1,3 +1,4 @@
+﻿
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
@@ -33,9 +34,12 @@ if ! command -v docker >/dev/null 2>&1; then
     exit 1
 fi
 
+echo "Pulling Dependency-Check Docker image..."
 docker pull "$DC_IMAGE"
 
-docker run --rm \
+echo "Starting Dependency-Check scan (45-minute timeout)..."
+
+timeout --signal=TERM --kill-after=2m 45m docker run --rm \
     -v "$TARGET:/src" \
     -v "$OUT:/report" \
     -v "$DATA_DIR:/usr/share/dependency-check/data" \
@@ -46,6 +50,8 @@ docker run --rm \
     --out /report \
     --log /report/dependency-check.log \
     "${EXTRA[@]}"
+
+echo "Checking generated report..."
 
 if [[ ! -s "$REPORT" ]]; then
     echo "::error::Dependency-Check report missing or empty."
