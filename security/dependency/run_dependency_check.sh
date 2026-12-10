@@ -1,4 +1,4 @@
-
+﻿
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
@@ -37,9 +37,15 @@ fi
 echo "Pulling Dependency-Check Docker image..."
 docker pull "$DC_IMAGE"
 
+echo "Checking Docker user permissions..."
+echo "Host UID: $(id -u)"
+echo "Host GID: $(id -g)"
+
 echo "Starting Dependency-Check scan (45-minute timeout)..."
 
 timeout --signal=TERM --kill-after=2m 45m docker run --rm \
+    -e "user=$(id -un)" \
+    -u "$(id -u):$(id -g)" \
     -v "$TARGET:/src" \
     -v "$OUT:/report" \
     -v "$DATA_DIR:/usr/share/dependency-check/data" \
@@ -61,4 +67,4 @@ fi
 python3 -m json.tool "$REPORT" >/dev/null
 
 echo "Dependency-Check report successfully generated."
-ls -lh "$REPORT"
+ls -lh "$REPORT" "$LOG"
