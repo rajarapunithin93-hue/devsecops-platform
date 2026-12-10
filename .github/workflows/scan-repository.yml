@@ -186,6 +186,8 @@ jobs:
           path: |
             reports/normalized.json
             reports/gate-result.json
+            reports/dependency-check.log
+            reports/dependency-check-report.json
           if-no-files-found: ignore
           retention-days: 14
 
