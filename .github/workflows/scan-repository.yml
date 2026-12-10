@@ -140,7 +140,7 @@ jobs:
           TARGET: ${{ steps.clone.outputs.target }}
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
           PROJECT_NAME: scan-${{ inputs.scan_id }}
-          DEPENDENCY_CHECK_DATA_DIR: ${{ runner.temp }}/dependency-check-data
+          DEPENDENCY_CHECK_DATA_DIR: ${{ runner.temp }}/dependency-check-data-${{ github.run_id }}-${{ github.run_attempt }}
         shell: bash
         run: |
           set -euo pipefail
